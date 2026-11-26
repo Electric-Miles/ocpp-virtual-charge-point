@@ -38,6 +38,7 @@ interface VCPOptions {
   power: number;
   numberOfPhases?: number; // 1 or 3; defaults based on power
   startSoc?: number;
+  responseDelaySeconds?: number; // delay before sending any response to the CSMS, default 0
   sendMeterValues?: boolean;
   mixedMeterValues?: boolean;
   continueMeterValueFromPreviousTransaction?: boolean;
@@ -217,7 +218,25 @@ export class VCP {
       result.action,
       JSON.parse(JSON.stringify(result.payload)),
     );
-    this.ws.send(jsonMessage);
+    this.sendDelayed(jsonMessage);
+  }
+
+  // Sends a response frame, after the configured responseDelaySeconds (default 0 = immediately)
+  private sendDelayed(jsonMessage: string) {
+    const ws = this.ws;
+    const delayMs = Math.max(0, this.vcpOptions.responseDelaySeconds ?? 0) * 1000;
+    if (!ws) return;
+    if (delayMs === 0) {
+      ws.send(jsonMessage);
+      return;
+    }
+    setTimeout(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(jsonMessage);
+      } else {
+        logger.warn(`Dropped delayed response, socket no longer open: ${jsonMessage}`);
+      }
+    }, delayMs);
   }
 
   respondError(error: OcppCallError<any>) {
@@ -232,7 +251,7 @@ export class VCP {
       error.errorDetails,
     ]);
     logger.info(`Responding with ➡️  ${jsonMessage}`);
-    this.ws.send(jsonMessage);
+    this.sendDelayed(jsonMessage);
   }
 
   configureHeartbeat(interval: number) {

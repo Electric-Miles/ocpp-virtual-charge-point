@@ -25,6 +25,7 @@ export const StartVcpValidationSchema = {
     numberOfPhases: { type: "number" },
     ocppVersion: { type: "string" },
     startSoc: { type: "number" },
+    responseDelaySeconds: { type: "number", minimum: 0 },
   },
 };
 
@@ -42,6 +43,7 @@ export interface StartVcpRequestSchema {
   numberOfPhases?: number;
   ocppVersion: OcppVersion;
   startSoc?: number;
+  responseDelaySeconds?: number;
   model: string;
   sendMeterValues: boolean;
   mixedMeterValues: boolean;

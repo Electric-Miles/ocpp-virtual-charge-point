@@ -517,6 +517,7 @@ async function startMultipleVcps(payload: StartVcpRequestSchema) {
     continueMeterValueFromPreviousTransaction,
     sendStopTransactionThenStatusNotification,
     startSoc,
+    responseDelaySeconds,
   } = payload;
 
   const vcps: VCP[] = [];
@@ -540,6 +541,7 @@ async function startMultipleVcps(payload: StartVcpRequestSchema) {
       continueMeterValueFromPreviousTransaction,
       sendStopTransactionThenStatusNotification,
       startSoc,
+      responseDelaySeconds,
     });
 
     vcps.push(vcp);

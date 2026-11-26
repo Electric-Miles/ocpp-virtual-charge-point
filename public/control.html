@@ -119,6 +119,12 @@
                         <input type="checkbox" class="checkbox" id="sendBootStatus" checked />
                       </div>
 
+                      <div>
+                        <label for="responseDelaySeconds" class="block mb-2 label">Response Delay (seconds)</label>
+                        <input type="number" id="responseDelaySeconds" class="w-full input" value="0" min="0" step="any" />
+                        <span class="mt-0.5 block text-sm text-base-content/60">Delays every response the VCP sends to the CSMS by this many seconds (0 = no delay)</span>
+                      </div>
+
                       <div class="flex items-center space-x-4">
                         <label for="sendMeterValues" class="label">
                           Send Meter Values
@@ -716,6 +722,7 @@
             connectors: document.getElementById("connectors").value,
             power: document.getElementById("power").value,
             startSoc: document.getElementById("startSoc").value,
+            responseDelaySeconds: Number(document.getElementById("responseDelaySeconds").value) || 0,
             numberOfPhases: Number(document.getElementById("numberOfPhases").value),
             ocppVersion: document.getElementById("ocppVersion").value,
             model: document.getElementById("model").value,
