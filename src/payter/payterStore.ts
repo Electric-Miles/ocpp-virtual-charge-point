@@ -131,6 +131,30 @@ export function listTerminals(): PayterTerminal[] {
   return [...terminals.values()];
 }
 
+/** Page size Payter uses when GET /terminals is called without `limit`. */
+export const PAYTER_DEFAULT_PAGE_LIMIT = 100;
+
+/**
+ * Largest `limit` accepted. Payter's spec says 1000 on the parameter and 100 on
+ * the endpoint; the emulator takes the looser of the two so a client written to
+ * either reading works, and backendEM (which asks for 100) is unaffected.
+ */
+export const PAYTER_MAX_PAGE_LIMIT = 1000;
+
+/**
+ * One page of GET /terminals?limit=&offset=, ordered by serial so paging is
+ * stable while new terminals are being added. `total` feeds X-Total-Count.
+ * Only terminals the emulator has seen (any call naming the serial, or the
+ * control panel) are listed - there is no fixed fleet.
+ */
+export function listTerminalsPage(
+  limit: number,
+  offset: number,
+): { total: number; terminals: PayterTerminal[] } {
+  const all = listTerminals().sort((a, b) => a.serial.localeCompare(b.serial));
+  return { total: all.length, terminals: all.slice(offset, offset + limit) };
+}
+
 export function setOnline(serial: string, online: boolean): PayterTerminal {
   const terminal = getTerminal(serial);
   terminal.online = online;
@@ -310,7 +334,7 @@ function sessionBody(
 }
 
 /** Payter's `GlobalExceptionResult` error body. */
-function errorBody(status: number, error: string, message: string) {
+export function errorBody(status: number, error: string, message: string) {
   return { timestamp: new Date().toISOString(), status, error, message };
 }
 

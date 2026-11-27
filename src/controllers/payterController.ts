@@ -3,8 +3,12 @@ import {
   authorizeSession,
   cancelSession,
   commitSession,
+  errorBody,
   getTerminal,
   listTerminals,
+  listTerminalsPage,
+  PAYTER_DEFAULT_PAGE_LIMIT,
+  PAYTER_MAX_PAGE_LIMIT,
   terminalBody,
   selectUiItem,
   setCommitMode,
@@ -74,11 +78,41 @@ export const payterGetStatus = async (
   return reply.send(terminalBody(terminal));
 };
 
+/** Parses a non-negative integer query param; undefined/empty gives the fallback, junk gives null. */
+function parseCount(value: string | undefined, fallback: number): number | null {
+  if (value === undefined || value === "") return fallback;
+  return /^\d+$/.test(value) ? Number(value) : null;
+}
+
+/**
+ * GET /terminals?limit=&offset= - Payter's paged terminal listing. Body is a
+ * bare JSON array of Terminal objects; the full count goes in X-Total-Count.
+ * A page shorter than `limit` is the last one, which is how backendEM's
+ * PayterClient::listTerminals() knows to stop (it never sees the header).
+ */
 export const payterListTerminals = async (
-  _request: FastifyRequest,
+  request: FastifyRequest<{ Querystring: { limit?: string; offset?: string } }>,
   reply: FastifyReply,
 ) => {
-  return reply.send(listTerminals().map(terminalBody));
+  const limit = parseCount(request.query.limit, PAYTER_DEFAULT_PAGE_LIMIT);
+  const offset = parseCount(request.query.offset, 0);
+
+  if (limit === null || limit < 1 || limit > PAYTER_MAX_PAGE_LIMIT) {
+    return reply
+      .code(400)
+      .send(errorBody(400, "Bad Request", `limit must be between 1 and ${PAYTER_MAX_PAGE_LIMIT}`));
+  }
+  if (offset === null) {
+    return reply
+      .code(400)
+      .send(errorBody(400, "Bad Request", "offset must be a non-negative integer"));
+  }
+
+  const page = listTerminalsPage(limit, offset);
+  return reply
+    .header("X-Total-Count", String(page.total))
+    .header("Access-Control-Expose-Headers", "X-Total-Count")
+    .send(page.terminals.map(terminalBody));
 };
 
 export const payterStop = async (
